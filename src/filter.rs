@@ -270,7 +270,7 @@ mod test {
             .unwrap();
             let tagnames: Box<[_]> = {
                 let mut pairs: Vec<_> = map.into_iter().collect();
-                pairs.sort_by(|(_ta, ia), (_tb, ib)| ia.cmp(ib));
+                pairs.sort_by_key(|(_ta, ia)| *ia);
                 pairs.into_iter().map(|(t, _i)| t).collect()
             };
             assert_eq!(filter.text(&tagnames), fstr);
@@ -296,7 +296,7 @@ mod test {
             .unwrap();
             let tagnames: Box<[_]> = {
                 let mut pairs: Vec<_> = map.into_iter().collect();
-                pairs.sort_by(|(_ta, ia), (_tb, ib)| ia.cmp(ib));
+                pairs.sort_by_key(|(_ta, ia)| *ia);
                 pairs.into_iter().map(|(t, _i)| t).collect()
             };
             assert_eq!(filter.text(&tagnames), after);

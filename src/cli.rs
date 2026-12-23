@@ -195,7 +195,7 @@ fn parse_args() -> Arguments {
                 );
             }
             _ => {
-                eprintln!("ERROR: Unexpected argument: {}", &word);
+                eprintln!("ERROR: Unexpected argument: {}", word);
                 panic!("ABORTED.")
             }
         }

@@ -343,7 +343,7 @@ impl TagTable {
             tags: {
                 // Vec of tags sorted by their indices.
                 let mut pairs: Vec<_> = tag_index.iter().collect();
-                pairs.sort_unstable_by(|(_t1, i1), (_t2, i2)| i1.cmp(i2));
+                pairs.sort_unstable_by_key(|(_t1, i1)| *i1);
                 pairs.into_iter().map(|(t, _i)| t.clone()).collect()
             },
             tag_index,
