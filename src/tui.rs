@@ -141,12 +141,8 @@ impl TuiApp {
             // for the REPL line, two for the echo area. In total 7 lines.
             let old_fpp =
                 std::mem::replace(&mut self.files_per_page, nrows.saturating_sub(7) as usize);
-            self.last_page = self
-                .session
-                .filelist()
-                .len()
-                .checked_div(self.files_per_page)
-                .unwrap_or(0);
+            let n_files = self.session.filelist().len();
+            self.last_page = n_files.checked_div(self.files_per_page).unwrap_or(0);
             self.page_index = (self.page_index * old_fpp)
                 .checked_div(self.files_per_page)
                 .unwrap_or(0);
