@@ -299,9 +299,9 @@ impl GuiApp {
 }
 
 impl eframe::App for GuiApp {
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // Tags panel.
-        egui::SidePanel::left("tags_panel").show(ctx, |ui| {
+        egui::Panel::left("tags_panel").show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 for tag in self.session.taglist() {
                     ui.add(
@@ -315,7 +315,7 @@ impl eframe::App for GuiApp {
             });
         });
         // Current filter string.
-        egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
+        egui::Panel::top("top_bar").show(ui, |ui| {
             ui.centered_and_justified(|ui| {
                 ui.add(
                     egui::Label::new(
@@ -337,19 +337,18 @@ impl eframe::App for GuiApp {
             });
         });
         // Input field and echo string.
-        egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
+        egui::Panel::bottom("bottom_panel").show(ui, |ui| {
             ui.vertical_centered(|ui| {
                 ui.horizontal(|ui| {
                     self.render_echo(ui);
                 });
                 ui.separator();
                 let mut output = egui::TextEdit::singleline(self.session.command_mut())
-                    .frame(false)
+                    .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(4, 2)))
                     .desired_width(f32::INFINITY)
                     .min_size(egui::Vec2::new(100., 24.))
                     .font(egui::FontId::monospace(14.))
-                    .horizontal_align(egui::Align::Center)
-                    .vertical_align(egui::Align::Center)
+                    .align(egui::Align2::CENTER_CENTER)
                     .hint_text("command:")
                     .show(ui);
                 let query_response = output.response;
@@ -364,7 +363,7 @@ impl eframe::App for GuiApp {
                                 self.session.set_state(State::Default);
                             }
                             State::Exit => {
-                                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                             }
                         }
                         // Move the cursor to the end of the line, say, after autocomplete.
@@ -372,7 +371,7 @@ impl eframe::App for GuiApp {
                             CCursor::new(self.session.command().len()),
                             CCursor::new(self.session.command().len()),
                         )));
-                        output.state.store(ctx, query_response.id);
+                        output.state.store(ui.ctx(), query_response.id);
                     } else if ui.input(|i| i.key_pressed(egui::Key::Tab)) {
                         self.session.autocomplete();
                     }
@@ -387,7 +386,7 @@ impl eframe::App for GuiApp {
             });
         });
         // Files previews.
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
             /*
              * Sometimes I've found that egui starts rendering images before
              * it's ready with the layout of the frame. This causes the file
