@@ -180,11 +180,12 @@ Commands you can use in interactive mode are:
 - `/quit` or `exit` will exit out of the interactive mode.
 
 If you already have a filter applied, and are looking at a narrowed down list of files, the next
-filter you type will be appended to the existing filter. For example, if you enter the filter `tag1
-& tag2`, and hit return, that filter is applied and a smaller list of files is shown. If you then
-type `| tag3` and hit return, it will be appended to the existing filter resulting in `(tag1 &
-tag2) | tag3`. This is useful when incrementally tightening the filter to find the file you want. At
-any point, pressing the up and down arrow keys lets you scroll through the list of active tags.
+filter you type will be appended to the existing filter. For example, if you enter the filter `"tag1
+& tag2"`, and hit return, that filter is applied and a smaller list of files is shown. If you then
+type `"| tag3"` and hit return, it will be appended to the existing filter resulting in `"(tag1 &
+tag2) | tag3"`. This is useful when incrementally tightening the filter to find the file you
+want. At any point, pressing the up and down arrow keys lets you scroll through the list of active
+tags.
 
 ### `.ftag` Files
 
