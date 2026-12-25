@@ -236,7 +236,6 @@ pub fn clean(path: PathBuf) -> Result<(), Error> {
             std::cmp::Ordering::Equal => a.desc.cmp(&b.desc),
             std::cmp::Ordering::Greater => std::cmp::Ordering::Greater,
         });
-
         let fpath = match get_ftag_path::<true>(abs_dir_path) {
             Some(fpath) => fpath,
             None => return Err(Error::CannotReadStoreFile(abs_dir_path.to_path_buf())),

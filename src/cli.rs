@@ -3,13 +3,19 @@ use ftag::{
     load::get_ftag_path,
     query::{TagTable, count_files_tags, run_query},
 };
-use std::{path::PathBuf, str::FromStr};
+use std::path::PathBuf;
 
 fn main() -> Result<(), Error> {
     let Arguments {
         working_dir,
         command,
-    } = parse_args();
+    } = match parse_args() {
+        Ok(args) => args,
+        Err(message) => {
+            eprintln!("ERROR: {message}\nRun 'ftag --help' for usage.");
+            std::process::exit(2);
+        }
+    };
     match command {
         Command::BashComplete(items) => handle_bash_completions(working_dir, items),
         Command::Count => {
@@ -127,7 +133,13 @@ struct Arguments {
     command: Command,
 }
 
-fn parse_args() -> Arguments {
+fn parse_path(word: &str) -> Result<PathBuf, String> {
+    PathBuf::from(word)
+        .canonicalize()
+        .map_err(|e| format!("Invalid path '{word}': {e}"))
+}
+
+fn parse_args() -> Result<Arguments, String> {
     let mut path: Option<PathBuf> = None; // Default choice of path.
     let mut cmdopt: Option<Command> = None;
     let mut args = std::env::args().skip(1); // First argument is the executable.
@@ -140,40 +152,28 @@ fn parse_args() -> Arguments {
             ("query" | "-q", None, _) => {
                 cmdopt = Some(Command::Query(
                     args.next()
-                        .expect("ERROR: Cannot find the query filter argument."),
+                        .ok_or("Cannot find the query filter argument.")?,
                 ))
             }
             ("search" | "-s", None, _) => {
                 cmdopt = Some(Command::Search(
                     args.next()
-                        .expect("ERROR: Cannot find argument for the 'search' command"),
+                        .ok_or("Cannot find argument for the 'search' command.")?,
                 ));
             }
             ("interactive" | "-i", None, _) => cmdopt = Some(Command::Interactive),
             ("check", None, _) => cmdopt = Some(Command::Check),
             ("whatis", None, _) => {
-                cmdopt = Some(Command::WhatIs(
-                    PathBuf::from_str(
-                        &args
-                            .next()
-                            .expect("ERROR: Cannot read argument of 'whatis' command."),
-                    )
-                    .inspect_err(|e| eprintln!("ERROR: {}", e))
-                    .expect("ERROR: Cannot parse argument of 'whatis' command.")
-                    .canonicalize()
-                    .inspect_err(|e| eprintln!("ERROR: {}", e))
-                    .expect("ERROR: Unable to parse the argument of 'whatis' command."),
-                ))
+                cmdopt = Some(Command::WhatIs(parse_path(
+                    &args
+                        .next()
+                        .ok_or("Cannot read argument of 'whatis' command.")?,
+                )?))
             }
             ("edit", None, _) => {
-                cmdopt = Some(Command::Edit(args.next().map(|p| {
-                    PathBuf::from_str(&p)
-                        .inspect_err(|e| eprintln!("ERROR: {}", e))
-                        .expect("ERROR: Unable to parse the argument of 'edit' command.")
-                        .canonicalize()
-                        .inspect_err(|e| eprintln!("ERROR: {}", e))
-                        .expect("ERROR: Cannot parse the argument of 'edit' command.")
-                })))
+                cmdopt = Some(Command::Edit(
+                    args.next().map(|p| parse_path(&p)).transpose()?,
+                ))
             }
             ("clean", None, _) => cmdopt = Some(Command::Clean),
             ("untracked", None, _) => cmdopt = Some(Command::Untracked),
@@ -181,40 +181,24 @@ fn parse_args() -> Arguments {
             ("help" | "--help" | "-h" | "?", None, _) => cmdopt = Some(Command::Help),
             ("version" | "--version", None, _) => cmdopt = Some(Command::Version),
             ("--path" | "-p", _, None) => {
-                path = Some(
-                    PathBuf::from_str(
-                        &args
-                            .next()
-                            .expect("ERROR: No value found for the 'path' argument"),
-                    )
-                    .inspect_err(|e| eprintln!("ERROR: {}", e))
-                    .expect("ERROR: Cannot parse the value of the 'path' argument")
-                    .canonicalize()
-                    .inspect_err(|e| eprintln!("ERROR: {}", e))
-                    .expect("ERROR: Cannot canonicalize path"),
-                );
+                path = Some(parse_path(
+                    &args
+                        .next()
+                        .ok_or("No value found for the 'path' argument.")?,
+                )?);
             }
-            _ => {
-                eprintln!("ERROR: Unexpected argument: {}", &word);
-                panic!("ABORTED.")
-            }
+            _ => return Err(format!("Unexpected argument: {word}")),
         }
     }
-    Arguments {
+    Ok(Arguments {
         working_dir: match path {
             Some(path) => path,
-            None => std::env::current_dir()
-                .inspect_err(|e| eprintln!("ERROR: {}", e))
-                .expect("ERROR: Cannot get working directory"),
-        },
-        command: match cmdopt {
-            Some(command) => command,
             None => {
-                eprintln!("ERROR: Command not found among arguments");
-                panic!("ABORTED.")
+                std::env::current_dir().map_err(|e| format!("Cannot get working directory: {e}"))?
             }
         },
-    }
+        command: cmdopt.ok_or("Command not found among arguments.")?,
+    })
 }
 
 const HELP_TEXT: &str = r#"ftag - CLI tool for tagging and searching files
